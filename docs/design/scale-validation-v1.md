@@ -1,5 +1,7 @@
 # R06–R11、R14 规模数据与恢复实测
 
+本页保留 11 张业务表时的基线。新增图片表后的 12 表规模、计时和恢复结果见 [BLOB 验证](../tasks/T09_Database_Blob_Image.md)。
+
 2026-11-18 在 Windows 本机的独立 XAMPP MariaDB 10.4.32 实例完成。处理器为 AMD Ryzen 9 8945HX，PHP 8.2.12，InnoDB 缓冲池 128 MiB，`innodb_flush_log_at_trx_commit=1`，读取隔离级别 READ COMMITTED。生成库与空库恢复的 11 张表行数逐项相同，均为 **134,502 行，平均 12,227.45 行／表**。预约、出勤分别超过 50,000 行。
 
 ## 生成并复跑

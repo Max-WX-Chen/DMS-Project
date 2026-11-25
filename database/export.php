@@ -1,5 +1,5 @@
 <?php
-// Export the version 1 schema, triggers and a consistent snapshot of all 11 tables.
+// Export the schema, triggers and a consistent snapshot of all project tables.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -20,7 +20,8 @@ $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
 $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
 $tableKeys = ['users'=>'user_id','membership_plans'=>'plan_id','orders'=>'order_id',
     'payments'=>'payment_id','memberships'=>'membership_id','coaches'=>'coach_id','venues'=>'venue_id',
-    'courses'=>'course_id','class_sessions'=>'session_id','bookings'=>'booking_id','attendance'=>'attendance_id'];
+    'courses'=>'course_id','class_sessions'=>'session_id','bookings'=>'booking_id','attendance'=>'attendance_id',
+    'site_images'=>'image_key'];
 $file = fopen($argv[1], 'xb');
 if (!$file) {
     throw new RuntimeException('Choose a writable output path for a new file.');
@@ -36,8 +37,10 @@ try {
     foreach ($tableKeys as $table => $pk) {
         $fields = $pdo->query("SHOW COLUMNS FROM $table")->fetchAll();
         $columns = [];
+        $binaryColumns = [];
         foreach ($fields as $field) {
             if (!str_contains(strtoupper($field['Extra']), 'GENERATED')) {
+                $binaryColumns[] = preg_match('/^(?:(?:tiny|medium|long)?blob$|(?:var)?binary\()/i', $field['Type']) === 1;
                 $columns[] = $field['Field'];
             }
         }
@@ -47,7 +50,17 @@ try {
         $tuples = [];
         $length = 0;
         while ($row = $rows->fetch(PDO::FETCH_NUM)) {
-            $tuple = '(' . implode(',', array_map(fn($x) => $x === null ? 'NULL' : $pdo->quote((string)$x), $row)) . ')';
+            $literals = [];
+            foreach ($row as $index => $value) {
+                if ($value === null) {
+                    $literals[] = 'NULL';
+                } elseif ($binaryColumns[$index]) {
+                    $literals[] = "X'" . bin2hex($value) . "'";
+                } else {
+                    $literals[] = $pdo->quote((string)$value);
+                }
+            }
+            $tuple = '(' . implode(',', $literals) . ')';
             $tuples[] = $tuple;
             $length += strlen($tuple) + 2;
             if ($length >= 131072) {

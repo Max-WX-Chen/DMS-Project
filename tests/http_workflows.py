@@ -6,6 +6,7 @@ import concurrent.futures
 import datetime
 import http.cookiejar
 import json
+from pathlib import Path
 import sys
 import threading
 import urllib.error
@@ -58,6 +59,18 @@ def parallel(clients, action, bodies):
 
 
 def check(base):
+    image_url = base.rstrip("/") + "/home-photo.php"
+    expected_image = (Path(__file__).resolve().parents[1] / "public/assets/gym-interior.webp").read_bytes()
+    with urllib.request.urlopen(image_url, timeout=20) as response:
+        assert response.status == 200 and response.geturl() == image_url
+        assert response.headers.get_content_type() == "image/webp"
+        assert response.headers["Server-Timing"].startswith("db;dur=")
+        assert response.read() == expected_image
+    with urllib.request.urlopen(urllib.request.Request(image_url, method="HEAD"), timeout=20) as response:
+        assert response.status == 200 and response.geturl() == image_url
+        assert int(response.headers["Content-Length"]) == len(expected_image) and response.read() == b""
+    print("PASS homepage BLOB bytes and headers")
+
     member, admin, other, guest = [Client(base) for _ in range(4)]
     unique = uuid.uuid4().hex
     credentials = {"email": "qa-" + unique + "@form.test", "password": "Workflow123!"}

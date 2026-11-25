@@ -4,7 +4,7 @@
 
 ## 1. 导入空库
 
-在 XAMPP Control Panel 启动 MySQL。用 phpMyAdmin 或 MariaDB 客户端新建 utf8mb4 数据库，例如 `form_club`，选中它，再导入 `database/form_club.sql`。文件建 11 张表、索引、外键和 3 个触发器，插入可立即登录及预约的数据。演示课表日期以导入日为基准。重复部署请选择新的空库。
+在 XAMPP Control Panel 启动 MySQL。用 phpMyAdmin 或 MariaDB 客户端新建 utf8mb4 数据库，例如 `form_club`，选中它，再导入 `database/form_club.sql`。文件建 12 张表、索引、外键和 3 个触发器，并写入演示数据及首页 BLOB 照片。演示课表日期以导入日为基准。首次导入请选择新的空库。
 
 命令行方式如下。第一行在 PowerShell 执行，后面三行在连接成功的 MariaDB 命令行执行。SOURCE 路径换成实际仓库的绝对路径，使用正斜杠。
 
@@ -27,6 +27,16 @@ SOURCE C:/path/to/DMS-Project/database/form_club.sql
 ```powershell
 & C:\xampp\php\php.exe database/configure.php form_club 3306
 ```
+
+### 已运行过上一版时
+
+下载新版项目后，在仓库根目录执行下面的命令。按原来的方式设置数据库管理账号密码，库名与端口改成实际值。该命令只安装 `site_images` 和缺少的首页记录，保留已有数据、应用账号与配置。已由本脚本创建的应用账号可以直接读取新表。如果使用自行管理的数据库账号，授予该账号 `site_images` 的 SELECT 权限即可。
+
+```powershell
+& D:\APP\XAMPP\php\php.exe database/configure.php form_club 3306 --upgrade-home-image
+```
+
+升级后打开首页，或在浏览器访问 `http://127.0.0.1:8091/home-photo.php`。正常响应为 `200 image/webp`，并有 `Server-Timing` 响应头。重新导出规模数据库，可在单个 SQL 文件中同时恢复业务数据和图片。
 
 ## 3. 启动 Apache
 
