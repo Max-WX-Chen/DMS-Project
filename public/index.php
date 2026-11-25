@@ -10,6 +10,7 @@ header('X-Content-Type-Options: nosniff');
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FORM Club</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/live.css">
   <script type="module" src="assets/club.js"></script>

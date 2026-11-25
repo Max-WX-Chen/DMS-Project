@@ -1,5 +1,5 @@
 {
-  "checkedOn": "2026-11-18",
+  "checkedOn": "2026-11-25",
   "viewportWidths": [
     320,
     390,
@@ -8,7 +8,7 @@
     1440
   ],
   "javascriptEnabled": false,
-  "archiveSha256": "9a6d18bb29e53f2c2cd0c0b17bfec8489c1e639752646c8eecde7779dd04f0ed",
+  "archiveSha256": "1495ce2d4acb013246ff684a5c832332aba9f61219edc33b2aebbd6f342391b5",
   "pageViewportCombinations": 350,
   "layoutErrors": [],
   "browser": "156.0.8078.79",
@@ -154,5 +154,19 @@
       ],
       "passed": true
     }
-  ]
+  ],
+  "favicon": {
+    "pages": 70,
+    "format": "embedded SVG"
+  },
+  "homepagePhoto": {
+    "source": "Pexels 37352354",
+    "embedded": true,
+    "type": "image/webp",
+    "pixels": [
+      960,
+      1040
+    ],
+    "frameRatio": "12:13"
+  }
 }
