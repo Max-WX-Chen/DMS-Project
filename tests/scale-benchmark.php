@@ -33,7 +33,7 @@ $tables = [
     'users' => 'user_id', 'membership_plans' => 'plan_id', 'orders' => 'order_id',
     'payments' => 'payment_id', 'memberships' => 'membership_id', 'coaches' => 'coach_id',
     'venues' => 'venue_id', 'courses' => 'course_id', 'class_sessions' => 'session_id',
-    'bookings' => 'booking_id', 'attendance' => 'attendance_id',
+    'bookings' => 'booking_id', 'attendance' => 'attendance_id', 'site_images' => 'image_key',
 ];
 $report = ['environment' => one('SELECT VERSION() AS db_version, @@tx_isolation AS isolation_level,
     @@innodb_buffer_pool_size AS buffer_pool_bytes, @@innodb_flush_log_at_trx_commit AS flush_on_commit'),
@@ -107,15 +107,19 @@ foreach ($checks as $name => $sql) {
 $statementMs = [];
 $committedBatchMs = [];
 $demoHash = $pdo->query("SELECT password_hash FROM users WHERE user_id=2")->fetchColumn();
+$demoImage = $pdo->query("SELECT image_data FROM site_images WHERE image_key='home-hero'")->fetchColumn();
+if ($demoImage === false) {
+    throw new RuntimeException('Load the homepage image before benchmarking.');
+}
 for ($round = 0; $round < 10; ++$round) {
     $tag = 'bench-' . bin2hex(random_bytes(8));
     $ids = [];
-    $insert = function(string $table, string $sql, array $args = []) use ($pdo, &$ids, &$statementMs) {
+    $insert = function(string $table, string $sql, array $args = [], ?string $key = null) use ($pdo, &$ids, &$statementMs) {
         [$ms, $changed] = measureSql($pdo, $sql, $args);
         if ($changed !== 1) {
             throw new RuntimeException("Expected one inserted row in $table");
         }
-        $ids[$table] = (int)$pdo->lastInsertId();
+        $ids[$table] = $key ?? (int)$pdo->lastInsertId();
         $statementMs[$table]['insert'][] = $ms;
     };
     try {
@@ -139,6 +143,7 @@ for ($round = 0; $round < 10; ++$round) {
             [$ids['users'],$ids['class_sessions']]);
         $insert('attendance', "INSERT INTO attendance(booking_id,status,checked_at)
             VALUES (?,'PRESENT',CURRENT_DATE-INTERVAL 1 DAY)", [$ids['bookings']]);
+        $insert('site_images', 'INSERT INTO site_images(image_key,image_data) VALUES (?,?)', [$tag,$demoImage], $tag);
         $pdo->commit();
         $committedBatchMs['insert'][] = (hrtime(true) - $start) / 1e6;
         foreach ($tables as $table => $pk) {
@@ -177,7 +182,7 @@ foreach ($statementMs as $table => $operations) {
     }
 }
 foreach ($committedBatchMs as $op => $values) {
-    $report['all_11_rows_in_one_committed_batch'][$op] = distribution($values);
+    $report['all_rows_in_one_committed_batch'][$op] = distribution($values);
 }
 $queries = [
     'schedule' => "SELECT session_id, starts_at FROM class_sessions WHERE status='SCHEDULED'

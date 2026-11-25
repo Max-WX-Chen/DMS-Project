@@ -9,6 +9,8 @@ Database Management System Group Project
 
 用 `database/form_club.sql` 初始化小型演示库。课程规模验收可在另一空库中依次导入该文件和 `database/scale_fixture.sql`。网页服务以 `public/` 为文档根目录。
 
+动态首页的照片来自数据库中的 WebP BLOB。已有安装可按 [XAMPP 升级步骤](docs/XAMPP.md#已运行过上一版时)添加媒体表。[三项加分与验证](docs/tasks/T09_Database_Blob_Image.md)
+
 健身中心会员与课程预约管理系统。仓库收录阶段一的问题描述和 ER 草稿，以及 11 月 27 日阶段的静态网页。
 
 ## 项目文档
@@ -19,6 +21,7 @@ Database Management System Group Project
 
 - [Requirement.md](Requirement.md)：优化后的项目总框架、课程要求、业务规则、模型、技术深度及 Codex 协作要求。
 - [Workflow_and_Team_Plan.md](Workflow_and_Team_Plan.md)：六人分工、阶段安排、数据库与后端开始时间。
+- 指南覆盖 Chen ER、前后端、数据库与三项加分，附中文答辩题。[项目详解与答辩指南](docs/presentation/COMP3013%2026F%20Group10%20FORM%20Club%20%E9%A1%B9%E7%9B%AE%E8%AF%A6%E8%A7%A3%E4%B8%8E%E7%AD%94%E8%BE%A9%E6%8C%87%E5%8D%97.docx)
 - [文档入库与分支说明](docs/tasks/T00_Documentation_Baseline.md)：本次任务记录，以及分支、main 和 PR 的区别。
 
 ## 六人分工

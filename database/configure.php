@@ -8,11 +8,13 @@ if (PHP_SAPI !== 'cli') {
 }
 $schema = $argv[1] ?? 'form_club';
 $port = filter_var($argv[2] ?? 3306, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1,'max_range'=>65535]]);
-if (!preg_match('/^[a-zA-Z0-9_]{1,48}$/D', $schema) || !$port) {
-    exit("Usage: php database/configure.php [schema] [port]\n");
+$upgradeHomeImage = ($argv[3] ?? '') === '--upgrade-home-image';
+if (!preg_match('/^[a-zA-Z0-9_]{1,48}$/D', $schema) || !$port
+    || $argc > 4 || ($argc === 4 && !$upgradeHomeImage)) {
+    exit("Usage: php database/configure.php [schema] [port] [--upgrade-home-image]\n");
 }
 $file = dirname(__DIR__) . '/config/local.php';
-if (file_exists($file)) {
+if (file_exists($file) && !$upgradeHomeImage) {
     exit("A local configuration already exists. It has been preserved.\n");
 }
 $admin = getenv('FORM_DB_ADMIN') ?: 'root';
@@ -22,6 +24,24 @@ $tables = ['users','membership_plans','orders','payments','memberships','coaches
 foreach ($tables as $table) {
     $pdo->query("SELECT 1 FROM `$table` LIMIT 0");
 }
+if ($upgradeHomeImage) {
+    // Apply only the two idempotent image statements from the fresh-install SQL.
+    $sql = file_get_contents(__DIR__ . '/form_club.sql');
+    $statements = [];
+    foreach (['schema', 'seed'] as $part) {
+        $pattern = '/^-- BEGIN site image ' . $part . '\r?\n(.*?)^-- END site image ' . $part . '\r?$/ms';
+        if ($sql === false || !preg_match($pattern, $sql, $match)) {
+            throw new RuntimeException("Cannot find the site image $part in form_club.sql.");
+        }
+        $statements[] = $match[1];
+    }
+    foreach ($statements as $statement) {
+        $pdo->exec($statement);
+    }
+    echo "Homepage image is ready in $schema. The existing application configuration was preserved.\n";
+    exit;
+}
+$pdo->query('SELECT 1 FROM site_images LIMIT 0');
 $user = 'form_' . bin2hex(random_bytes(5));
 $pass = bin2hex(random_bytes(24));
 $account = $pdo->quote($user) . "@'127.0.0.1'";
