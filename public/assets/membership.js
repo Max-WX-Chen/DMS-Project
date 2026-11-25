@@ -36,7 +36,7 @@ export async function home() {
   document.title = 'Move with intention — FORM Club';
   return '<section class="hero"><div><h1>Find your<br>form.<br><em>Feel your best.</em></h1><p class="intro">Good movement. Great company. Discover classes that meet you where you are, and take you a little further.</p><div class="actions">' +
     link('Find your next class ↗','schedule',{},'btn lime') + link('Explore membership','plans',{},'btn outline') +
-    '</div></div><div class="hero-art"><img src="assets/club-studio.svg" alt="An athlete stretching in the FORM Club studio" width="600" height="650"></div></section>' +
+    '</div></div><div class="hero-art"><img src="assets/group-fitness.webp" alt="Participants doing squats in a group fitness class" width="960" height="1040" fetchpriority="high"></div></section>' +
     section('Upcoming classes',table(rows(sessions),[['course_name','Class'],['starts_at','Starts'],['coach_name','Coach']],row=>link('View class','session',{session_id:row.session_id}))) +
     section('Membership plans',planCards(rows(plans).filter(row => row.status === 'ACTIVE')));
 }
