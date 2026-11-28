@@ -467,11 +467,21 @@ function fcBookings(array $in, int $uid): array
 
 function fcAttendance(array $in, int $uid): array
 {
-    return fcPage($in, "SELECT a.*,s.session_id,s.starts_at,s.ends_at,c.name AS course_name
-                        FROM bookings b JOIN attendance a ON a.booking_id=b.booking_id
-                        JOIN class_sessions s ON s.session_id=b.session_id JOIN courses c ON c.course_id=s.course_id
-                        WHERE b.user_id=? AND b.status='CONFIRMED' AND s.status='COMPLETED'
-                        ORDER BY s.starts_at DESC,b.booking_id DESC", [$uid]);
+    $history = "FROM bookings b JOIN attendance a ON a.booking_id=b.booking_id
+                JOIN class_sessions s ON s.session_id=b.session_id JOIN courses c ON c.course_id=s.course_id
+                WHERE b.user_id=? AND b.status='CONFIRMED' AND s.status='COMPLETED'";
+    // A class might be completed while this page is loading. Read totals and history from one snapshot.
+    return tx(function () use ($in, $uid, $history) {
+        $result = fcPage($in, "SELECT a.*,s.session_id,s.starts_at,s.ends_at,c.name AS course_name
+                               $history ORDER BY s.starts_at DESC,b.booking_id DESC", [$uid]);
+        $counts = one("SELECT COUNT(*) AS completed_bookings,
+                              COUNT(CASE WHEN a.status='PRESENT' THEN 1 END) AS present,
+                              COUNT(CASE WHEN a.status='ABSENT' THEN 1 END) AS absent
+                       $history", [$uid]);
+        $summary = array_map('intval', $counts);
+        $summary['attendance_rate'] = fcRate($summary['present'], $summary['completed_bookings']);
+        return $result + ['summary' => $summary];
+    }, readOnlySnapshot: true);
 }
 
 function fcRoster(array $in): array

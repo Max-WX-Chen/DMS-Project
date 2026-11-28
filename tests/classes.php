@@ -218,8 +218,15 @@ clockAt($start+3599);
 verify(attempt(1,'sessions.complete',$book)['error']==='SESSION_IN_PROGRESS','cannot finalize before end');
 $result = race($start+3600,[[1,'sessions.complete',$book],[1,'sessions.complete',$book]]);
 verify($result[0]['ok'] && $result[1]['ok'],'concurrent completion at exact end');
-$history = fcAttendance([],$other)['items'];
-verify(count($history)===1 && $history[0]['status']==='ABSENT' && $history[0]['checked_at']===null,'settled absence with null check-in');
+$history = fcAttendance([],$other);
+verify(count($history['items'])===1 && $history['items'][0]['status']==='ABSENT' && $history['items'][0]['checked_at']===null,
+       'settled absence with null check-in');
+verify($history['summary'] === ['completed_bookings'=>1,'present'=>0,'absent'=>1,'attendance_rate'=>0.0],
+       'personal attendance totals exclude a voided check-in and other members');
+$emptyPage = fcAttendance(['limit'=>1,'offset'=>1],$winner);
+verify($emptyPage['items'] === [] &&
+       $emptyPage['summary'] === ['completed_bookings'=>1,'present'=>1,'absent'=>0,'attendance_rate'=>100.0],
+       'personal attendance totals are independent of history pagination');
 $report = fcReport(['from'=>'2032-05-10','through'=>'2032-05-10']);
 $group = array_values(array_filter($report['popularity'],fn($row) => $row['category']===$tag))[0];
 verify((int)$group['eligible']===2 && (int)$group['present']===1 && (int)$group['absent']===1 && $group['attendance_rate']===50.0,

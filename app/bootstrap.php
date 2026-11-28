@@ -67,10 +67,13 @@ function one(string $sql, array $args = []): ?array
     return run($sql, $args)->fetch() ?: null;
 }
 
-function tx(callable $callback): mixed
+function tx(callable $callback, bool $readOnlySnapshot = false): mixed
 {
     $pdo = db();
     for ($attempt = 1; ; $attempt++) {
+        if ($readOnlySnapshot) {
+            timed(fn() => $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'));
+        }
         timed(fn() => $pdo->beginTransaction());
         try {
             $result = $callback();

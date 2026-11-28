@@ -35,7 +35,9 @@
 | V15 · W06 | GET `sessions.roster`，Admin | `session_id`，支持分页 | `{session,items,limit,offset}`；每行含 `booking_id,user_id,full_name,booking_status,attendance_status,checked_at`。按姓名、booking_id 排序，保留取消的行，停课前的签到显示为 `VOIDED` | 普通会员为 `FORBIDDEN` |
 | V15 · W06 | POST `attendance.checkin`，Admin | `booking_id` | `{attendance_id,booking_id,status:"PRESENT",checked_at}`；重试同一有效签到返回原时间 | 已取消预约为 `INVALID_BOOKING`，窗口外为 `CHECKIN_WINDOW` |
 | V15 · W06 | POST `sessions.complete`，Admin | `session_id` | 场次状态 COMPLETED，事务内给尚未签到的有效预约生成 ABSENT。重复结课读取已有结果 | 未结束为 `SESSION_IN_PROGRESS`，已停课为 `SESSION_CLOSED` |
-| V10 · W06 | GET `attendance.list`，Member | 分页 | 本人有效且已结课的出勤列表，按开课时间、booking_id 倒序，含场次 ID、课程名称和起止时间 | 未登录为 `LOGIN_REQUIRED` |
+| V10 · W06 | GET `attendance.list`，Member | 分页 | 本人有效且已结课的出勤列表，按开课时间、booking_id 倒序，并附全量个人出勤汇总 `summary` | 未登录为 `LOGIN_REQUIRED` |
+
+`attendance.list` 的 `summary` 包含 `completed_bookings`、`present`、`absent` 和以百分数表示的 `attendance_rate`。无已结课记录时，前三项为 0，出勤率为 `null`。分页仅作用于 `items`。服务端从会员会话确定查询范围，同一只读可重复读事务提供明细和汇总使用的数据库快照。
 
 预约行含 `booking_id,user_id,session_id,status,booked_at,cancelled_at`。预约状态为 CONFIRMED、CANCELLED_BY_MEMBER 或 CANCELLED_BY_CENTER。取消时间在确认状态为空。未记录的出勤和 ABSENT 签到时间均为空，前端依 `attendance_status` 区分。停课后会员预约的 `attendance_status` 和 `checked_at` 均为空，页面显示 “Class cancelled”。管理名单通过 `VOIDED` 和原 `checked_at` 保留签到历史。该作废状态从场次状态和原签到推导，数据库继续保留原记录。运营报表和个人已结课出勤只统计符合条件的有效预约。
 
