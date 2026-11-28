@@ -6,7 +6,8 @@ const periods = (list, showPlan = true) => table(rows(list), [
   ['starts_at','Starts'],['ends_at','Ends']
 ]);
 const orderColumns = [['order_id','Order'],['plan_name','Plan'],['price','CNY'],['method','Method'],['status','Status'],['created_at','Created']];
-const orderList = list => table(list, orderColumns, row => link('Open order','order',{order_id:row.order_id}));
+const orderList = (list, columns = orderColumns) =>
+  table(list, columns, row => link('Open order','order',{order_id:row.order_id}));
 const planName = row => row.name + ' · v' + row.version;
 
 export function authPage() {
@@ -90,14 +91,20 @@ export async function membershipPage() {
 export async function profilePage() {
   const denial = guarded('MEMBER');
   if (denial) return denial;
-  const attendance = rows(await api('attendance.list',listParams()));
+  const attendance = await api('attendance.list',listParams());
+  const { completed_bookings, present, absent, attendance_rate } = attendance.summary;
+  const history = rows(attendance);
   const user = state.user;
   return head('My profile.',user.email) + '<div class="grid-2">' +
     section('Contact information',form('profile.update',field('full_name','Full name','text',user.full_name,{required:true,maxlength:100}) +
       field('phone','Phone (optional)','tel',user.phone,{maxlength:30}),'Save contact details')) +
     section('Change password',form('profile.password', field('current_password','Current password','password','',{required:true,autocomplete:'current-password'}) +
       field('password','New password','password','',{required:true,minlength:8,autocomplete:'new-password'}),'Update password')) + '</div>' +
-    section('My attendance',table(attendance,[['session_id','Session'],['course_name','Class'],['starts_at','Starts'],['status','Attendance'],['checked_at','Checked in']]) + paging(attendance));
+    section('Attendance summary','<div class="card">' + facts([
+      ['Completed bookings',completed_bookings],['Present',present],['Absent',absent],
+      ['Attendance rate',attendance_rate === null ? 'No completed bookings' : attendance_rate + '%']
+    ]) + '</div>') +
+    section('My attendance',table(history,[['session_id','Session'],['course_name','Class'],['starts_at','Starts'],['status','Attendance'],['checked_at','Checked in']]) + paging(history));
 }
 
 export async function membersPage() {
@@ -120,13 +127,23 @@ export async function memberPage() {
 export async function managePlans() {
   const denial = guarded('ADMIN');
   if (denial) return denial;
-  const [plans,orders] = await Promise.all([api('plans.list',{...listParams([],'planOffset'),all:'1'}),api('orders.list',listParams(['status','method'],'orderOffset'))]);
+  const orderFilters = listParams(['user_id','from','until','status','method'],'orderOffset');
+  const [plans,orders] = await Promise.all([
+    api('plans.list',{...listParams([],'planOffset'),all:'1'}), api('orders.list',orderFilters)
+  ]);
+  const orderFields = hidden('planOffset',query.get('planOffset') ?? '') +
+    field('user_id','Member no.','number',orderFilters.user_id,{min:1,step:1,max:2147483647}) +
+    field('from','Ordered from (inclusive)','date',orderFilters.from) +
+    field('until','Ordered before','date',orderFilters.until) +
+    select('status','Status',[['','All'],['PENDING','Pending'],['PAID','Paid'],['CANCELLED','Cancelled']],orderFilters.status ?? '',false) +
+    select('method','Method',[['','All'],['OFFLINE','Pay at club'],['SIMULATED','Simulated']],orderFilters.method ?? '',false);
+  const orderRows = rows(orders);
   const planTable = table(rows(plans),[['plan_id','Plan'],['name','Name'],['version','Version'],['price','CNY'],['duration_days','Days'],['status','Status']],
     row=>button('plans.status',row.status === 'ACTIVE' ? 'Withdraw' : 'Publish',{plan_id:row.plan_id,status:row.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}));
   return head('Plans & orders.') + section('Plan versions',planTable + paging(rows(plans),'planOffset')) +
     section('Create a plan version',form('plans.create',field('name','Plan name','text','',{required:true,maxlength:100}) +
       field('price','Price (CNY)','number','',{min:0.01,step:0.01,required:true}) +
       field('duration_days','Duration (days)','number','',{min:1,required:true}),'Publish version')) +
-    section('Orders',filter(select('status','Status',[['','All'],['PENDING','Pending'],['PAID','Paid'],['CANCELLED','Cancelled']],query.get('status'),false) +
-      select('method','Method',[['','All'],['OFFLINE','Pay at club'],['SIMULATED','Simulated']],query.get('method'),false)) + orderList(rows(orders)) + paging(rows(orders),'orderOffset'));
+    section('Orders',filter(orderFields) +
+      orderList(orderRows,[['user_id','Member no.'],...orderColumns]) + paging(orderRows,'orderOffset'));
 }

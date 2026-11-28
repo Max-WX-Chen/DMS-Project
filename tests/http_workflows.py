@@ -109,7 +109,16 @@ def check(base):
     offline = create(method="OFFLINE")
     assert member.call("orders.confirm", {"order_id":offline}, expected=403) == "FORBIDDEN"
     assert member.call("orders.pay", {"order_id":offline}, expected=409) == "WRONG_METHOD"
-    assert admin.call("orders.confirm", {"order_id":offline})["order"]["status"] == "PAID"
+    confirmed = admin.call("orders.confirm", {"order_id":offline})["order"]
+    assert confirmed["status"] == "PAID"
+    ordered_on = datetime.date.fromisoformat(confirmed["created_at"][:10])
+    filters = {"user_id":uid,"from":ordered_on.isoformat(),
+               "until":(ordered_on + datetime.timedelta(days=1)).isoformat(),
+               "status":"PAID","method":"OFFLINE"}
+    matches = admin.call("orders.list", query=filters)
+    assert [item["order_id"] for item in matches] == [offline]
+    assert admin.call("orders.list", query={**filters,"until":ordered_on.isoformat()}) == []
+    print("PASS combined staff order filters and exclusive upper date")
     abandoned = create()
     assert member.call("orders.cancel", {"order_id":abandoned})["order"]["status"] == "CANCELLED"
     assert member.call("orders.pay", {"order_id":abandoned}, expected=409) == "ORDER_CANCELLED"
@@ -118,6 +127,11 @@ def check(base):
     assert guest.call("orders.pay", {"order_id":a}, expected=404) == "NOT_FOUND"
     print("PASS offline confirmation, cancellation, ownership")
     if len(sys.argv) < 3 or sys.argv[2] != "--billing-only":
+        assert admin.call("attendance.list", expected=403) == "FORBIDDEN"
+        attendance = member.call("attendance.list", query={"user_id":2})
+        assert attendance["items"] == []
+        assert attendance["summary"] == {"completed_bookings":0,"present":0,"absent":0,"attendance_rate":None}
+        print("PASS personal attendance role, ownership and empty rate")
         tomorrow = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date() + datetime.timedelta(days=1)
         sessions = member.call("sessions.list", query={"date":tomorrow.isoformat()})
         sid = sessions["items"][0]["session_id"]

@@ -22,6 +22,7 @@ Database Management System Group Project
 - [Requirement.md](Requirement.md)：优化后的项目总框架、课程要求、业务规则、模型、技术深度及 Codex 协作要求。
 - [Workflow_and_Team_Plan.md](Workflow_and_Team_Plan.md)：六人分工、阶段安排、数据库与后端开始时间。
 - 指南覆盖 Chen ER、前后端、数据库与三项加分，附中文答辩题。[项目详解与答辩指南](docs/presentation/COMP3013%2026F%20Group10%20FORM%20Club%20%E9%A1%B9%E7%9B%AE%E8%AF%A6%E8%A7%A3%E4%B8%8E%E7%AD%94%E8%BE%A9%E6%8C%87%E5%8D%97.docx)
+- 展示与最终交付。[PPT 和讲稿备注](docs/presentation/COMP3013%2026F%20Group10%20PPT.pptx) · [最终报告](docs/submissions/final/COMP3013%2026F%20Group10%20Report.docx) · [最终 Chen ER 图](docs/submissions/final/assets/Group10_Final_Chen_ER.svg)
 - [文档入库与分支说明](docs/tasks/T00_Documentation_Baseline.md)：本次任务记录，以及分支、main 和 PR 的区别。
 
 ## 六人分工
