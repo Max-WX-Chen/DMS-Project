@@ -12,7 +12,7 @@
 
 ## 文档
 
-- [展示 PPT](../presentation/COMP3013%2026F%20Group10%20PPT.pptx)以组员上传的 18 页骨架为模板，加入六人讲述备注和含网站演示的 10 分钟安排。
+- [最终展示资料](../../Pre/)包含逐页同步的 PPT 和英文讲稿，以及项目详解与中文答辩。总时长 10 分钟，7:00–9:30 演示网站。
 - [最终报告](../submissions/final/COMP3013%2026F%20Group10%20Report.docx)为英文 Word，覆盖问题、功能、假设、最终模型、全部关系及函数依赖、测试和实际贡献。陈文希为组长和 ER 设计负责人，统筹并跟进全程。其余五人按已确认的 PPT、前端和后端分工记录。
 - [最终 Chen ER 图](../submissions/final/assets/Group10_Final_Chen_ER.svg)沿用上一阶段的 Chen 标注，加入独立的 SiteImage 实体。最终图有 12 个实体与 10 个联系。
 
